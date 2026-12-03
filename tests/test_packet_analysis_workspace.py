@@ -23,12 +23,12 @@ from core.pcap_manager import load_pcap
 def test_navigation_router_aliases():
     """Verify render_page accepts all 6 primary workspaces and legacy aliases."""
     workspaces = [
-        "📊 Dashboard", "🏠 Overview",
-        "🔍 Packet Analysis", "📡 Live Capture", "🔍 Packet Inspector",
+        "🏠 Home", "📊 Dashboard", "🏠 Overview",
+        "📂 Analyze PCAP", "🔍 Packet Analysis", "📡 Live Capture", "🔍 Packet Inspector",
         "🔗 Connections", "🔗 Connection Explorer",
-        "📡 Network Monitor", "📊 Network Analytics",
+        "📊 Analytics", "📡 Network Monitor", "📊 Network Analytics",
         "⚖️ Capture Comparison",
-        "🎓 Guided Help", "🎓 Guided Lab"
+        "🎓 Guided Tutorial", "🎓 Guided Help", "🎓 Guided Lab"
     ]
 
     for ws in workspaces:

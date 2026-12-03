@@ -76,18 +76,12 @@ def render_network_monitor_page():
     """Render the consolidated Network Monitor & Telemetry workspace."""
     st.markdown(
         """
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E5E9EF; padding-bottom: 10px; margin-bottom: 14px;">
-            <div>
-                <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #159A91; letter-spacing: 0.1em; text-transform: uppercase;">
-                    // HOST DIAGNOSTICS & TELEMETRY // L2–L7 MONITORING
-                </div>
-                <div style="font-size: 1.35rem; font-weight: 700; color: #263238; letter-spacing: -0.02em;">
-                    Network Monitor
-                </div>
+        <div style="border-bottom: 1px solid #E2E8F0; padding-bottom: 10px; margin-bottom: 14px;">
+            <div style="font-size: 1.4rem; font-weight: 700; color: #263238; letter-spacing: -0.02em;">
+                Network Analytics
             </div>
-            <div style="display: flex; gap: 8px;">
-                <span class="soc-badge soc-badge-teal">DEVICE DIAGNOSTICS</span>
-                <span class="soc-badge soc-badge-green">AGGREGATE TELEMETRY</span>
+            <div style="font-size: 0.88rem; color: #64748B; margin-top: 2px;">
+                Protocol distribution, traffic volume over time, top IP addresses, and active ports from your current capture.
             </div>
         </div>
         """,
@@ -95,7 +89,7 @@ def render_network_monitor_page():
     )
 
     mon_tab_traffic, mon_tab_device = st.tabs([
-        "📊 TRAFFIC & PROTOCOL TELEMETRY", "💻 HOST INTERFACES & ADAPTERS"
+        "📊 Traffic & Protocol Analytics", "💻 Network Interfaces"
     ])
 
     parsed_packets = st.session_state.get("parsed_packets", [])

@@ -127,7 +127,7 @@ def init_session_state():
         "packets": [],            # List of raw Scapy packet objects
         "raw_packets": [],        # Explicit raw packets mirror
         "parsed_packets": [],     # List of parsed packet dicts
-        "current_page": "📊 Overview",
+        "current_page": "🏠 Home",
         "capture_running": False,
         "selected_packet_idx": 0,
         "loaded_file": None,
@@ -538,20 +538,18 @@ def apply_custom_css():
 # Workspace definitions & Navigation Helper
 # ---------------------------------------------------------------------------
 WORKSPACE_PAGES = [
-    "📊 Overview",
+    "🏠 Home",
+    "📂 Analyze PCAP",
     "📡 Live Capture",
-    "🔍 Packet Inspector",
-    "🔗 TCP Connections",
-    "📈 Network Analytics",
-    "⚖️ Capture Comparison",
-    "🎓 Guided Labs",
+    "🔗 Connections",
+    "📊 Analytics",
+    "🎓 Guided Tutorial",
 ]
 
 
 def navigate_to(page: str):
-    """Safely switch workspace and ensure all sidebar and top-nav state stays synchronized."""
+    """Safely switch workspace and trigger rerun to render target page."""
     st.session_state["current_page"] = page
-    st.session_state["sidebar_workspace_radio"] = page
     st.rerun()
 
 
@@ -560,28 +558,25 @@ def navigate_to(page: str):
 # ---------------------------------------------------------------------------
 def render_top_navigation(current_page: str):
     """
-    Render a prominent horizontal workspace navigation bar across the top of the main area.
-    Guarantees clear, one-click access to all 7 workspaces with live backend status.
+    Render a clean horizontal workspace navigation bar across the top of the main area.
     """
     is_capturing = st.session_state.get("capture_running", False)
-    loaded_file = st.session_state.get("loaded_file")
     packet_count = len(st.session_state.get("packets", []))
 
     if is_capturing:
         status_html = '<span class="status-badge badge-active">● CAPTURING LIVE</span>'
     elif packet_count > 0:
-        status_html = f'<span class="status-badge badge-active">✓ BUFFER READY ({packet_count:,} PKTS)</span>'
+        status_html = f'<span class="status-badge badge-active">✓ READY ({packet_count:,} PKTS)</span>'
     else:
-        status_html = '<span class="status-badge badge-inactive">○ ENGINE: IDLE</span>'
+        status_html = '<span class="status-badge badge-inactive">○ IDLE</span>'
 
     st.markdown(f"""
     <div class="top-nav-bar">
         <div class="top-nav-brand">
             <span class="top-nav-title">🔬 NetForensics Analyzer</span>
-            <span class="top-nav-tag">// WORKSPACES</span>
         </div>
         <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; color: #64748B; display: flex; align-items: center; gap: 8px;">
-            <span>BACKEND STATUS:</span> {status_html}
+            <span>STATUS:</span> {status_html}
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -598,115 +593,82 @@ def render_top_navigation(current_page: str):
 # ---------------------------------------------------------------------------
 # Sidebar navigation
 # ---------------------------------------------------------------------------
+def _resolve_page_alias(cur: str) -> str:
+    """Map legacy or alternate page names to the 6 primary workspaces."""
+    if cur in ["🏠 Home", "Home", "📊 Overview", "Overview", "📊 Dashboard", "Dashboard", "🏠 Overview"]:
+        return "🏠 Home"
+    elif cur in ["📂 Analyze PCAP", "Analyze PCAP", "🔍 Packet Analysis", "Packet Analysis", "🔍 Packet Inspector", "Packet Inspector"]:
+        return "📂 Analyze PCAP"
+    elif cur in ["📡 Live Capture", "Live Capture"]:
+        return "📡 Live Capture"
+    elif cur in ["🔗 Connections", "Connections", "🔗 TCP Connections", "TCP Connections", "🔗 Connection Explorer"]:
+        return "🔗 Connections"
+    elif cur in ["📊 Analytics", "Analytics", "📈 Network Analytics", "Network Analytics", "📡 Network Monitor", "Network Monitor", "📊 Network Analytics", "⚖️ Capture Comparison", "Capture Comparison"]:
+        return "📊 Analytics"
+    elif cur in ["🎓 Guided Tutorial", "Guided Tutorial", "🎓 Guided Labs", "Guided Labs", "Guided Labs / Learning", "🎓 Guided Help", "Guided Help", "🎓 Guided Lab"]:
+        return "🎓 Guided Tutorial"
+    return "🏠 Home"
+
+
 def render_sidebar():
-    """Render the sidebar with navigation and project info."""
+    """Render a clean, uncluttered sidebar with navigation and buffer status."""
     with st.sidebar:
-        st.markdown('<div class="soc-tag">// NETFORENSICS WORKSTATION</div>', unsafe_allow_html=True)
-        st.markdown('<div class="main-header" style="font-size: 1.35rem; margin-bottom: 0;">🔬 NetForensics</div>', unsafe_allow_html=True)
-        st.caption("Network Forensics & Behavior Analyzer")
+        st.markdown('<div class="main-header" style="font-size: 1.3rem; margin-bottom: 0;">🔬 NetForensics</div>', unsafe_allow_html=True)
+        st.caption("Packet Forensics & Behavior Analyzer")
 
         st.divider()
 
-        # Alias resolution for backward compatibility
-        cur = st.session_state.get("current_page", "📊 Overview")
-        if cur in ["📊 Dashboard", "🏠 Overview", "Overview", "Dashboard"]:
-            cur = "📊 Overview"
-        elif cur in ["Live Capture", "🔍 Packet Analysis", "Packet Analysis"]:
-            cur = "📡 Live Capture"
-        elif cur in ["Packet Inspector"]:
-            cur = "🔍 Packet Inspector"
-        elif cur in ["🔗 Connections", "Connections", "🔗 Connection Explorer", "TCP Connections"]:
-            cur = "🔗 TCP Connections"
-        elif cur in ["📡 Network Monitor", "Network Monitor", "📊 Network Analytics", "Network Analytics"]:
-            cur = "📈 Network Analytics"
-        elif cur in ["Capture Comparison"]:
-            cur = "⚖️ Capture Comparison"
-        elif cur in ["🎓 Guided Help", "Guided Help", "🎓 Guided Lab", "Guided Lab", "Guided Labs / Learning"]:
-            cur = "🎓 Guided Labs"
-        if cur not in WORKSPACE_PAGES:
-            cur = "📊 Overview"
+        cur = _resolve_page_alias(st.session_state.get("current_page", "🏠 Home"))
         st.session_state["current_page"] = cur
 
-        # Synchronize radio key with current page if updated externally
-        if st.session_state.get("sidebar_workspace_radio") != cur:
-            st.session_state["sidebar_workspace_radio"] = cur
+        # Sync radio key BEFORE instantiating st.radio so external navigation (top bar / buttons)
+        # is reflected in the sidebar without triggering StreamlitWidgetAlreadyInstantiatedError.
+        if st.session_state.get("sidebar_nav_selection") != cur:
+            st.session_state["sidebar_nav_selection"] = cur
 
         st.markdown("<div style='font-family: JetBrains Mono; font-size: 0.72rem; font-weight: 600; color: #159A91; text-transform: uppercase; margin-bottom: 6px;'>NAVIGATION</div>", unsafe_allow_html=True)
 
-        def _on_sidebar_radio_change():
-            st.session_state["current_page"] = st.session_state["sidebar_workspace_radio"]
-
-        st.radio(
+        selected_page = st.radio(
             "Navigation",
             WORKSPACE_PAGES,
             label_visibility="collapsed",
-            key="sidebar_workspace_radio",
-            on_change=_on_sidebar_radio_change
+            key="sidebar_nav_selection",
         )
+        if selected_page != cur:
+            st.session_state["current_page"] = selected_page
+            st.rerun()
 
         st.divider()
 
-        # Status info
+        # Compact buffer status
         packet_count = len(st.session_state.get("packets", []))
         capture_status = st.session_state.get("capture_running", False)
 
-        st.markdown("<span style='font-family: JetBrains Mono; font-size: 0.72rem; color: #718096; text-transform: uppercase;'>BUFFER STATUS</span>", unsafe_allow_html=True)
-        st.markdown(f"<span style='font-family: JetBrains Mono; font-size: 1.15rem; font-weight: 700; color: #263238;'>{packet_count:,} <span style='font-size: 0.8rem; color: #718096;'>PKTS</span></span>", unsafe_allow_html=True)
+        st.markdown("<span style='font-family: JetBrains Mono; font-size: 0.72rem; color: #64748B; text-transform: uppercase;'>CURRENT CAPTURE</span>", unsafe_allow_html=True)
+        st.markdown(f"<div style='font-family: JetBrains Mono; font-size: 1.1rem; font-weight: 700; color: #263238; margin-top: 2px;'>{packet_count:,} <span style='font-size: 0.78rem; color: #64748B;'>packets</span></div>", unsafe_allow_html=True)
 
         status_class = "badge-active" if capture_status else "badge-inactive"
-        status_text = "● CAPTURING" if capture_status else "○ IDLE"
+        status_text = "● CAPTURING LIVE" if capture_status else "○ ENGINE IDLE"
         st.markdown(
             f'<div style="margin-top: 6px;"><span class="status-badge {status_class}">{status_text}</span></div>',
             unsafe_allow_html=True,
         )
 
         if st.session_state.get("loaded_file"):
-            st.markdown(f"<div style='margin-top: 10px; font-family: JetBrains Mono; font-size: 0.75rem; color: #718096; word-break: break-all;'>SOURCE: <span style='color: #159A91; font-weight: 600;'>{st.session_state.loaded_file}</span></div>", unsafe_allow_html=True)
+            st.markdown(f"<div style='margin-top: 8px; font-size: 0.76rem; color: #64748B; word-break: break-all;'>Source: <b style='color: #159A91;'>{st.session_state.loaded_file}</b></div>", unsafe_allow_html=True)
 
-        st.divider()
-
-        # -------------------------------------------------------------------
-        # Dedicated Sample Capture Mode (Demo without admin/Npcap)
-        # -------------------------------------------------------------------
-        st.markdown(
-            """
-            <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #159A91; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px;">
-                // SAMPLE CAPTURE MODE
-            </div>
-            <div style="font-size: 0.75rem; color: #718096; margin-bottom: 10px; line-height: 1.4;">
-                Explore all forensic features offline with reproducible synthetic benchmarks (no admin privileges or Npcap required).
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-        sample_manifest = {
-            "Synthetic 7-Protocol Suite (DNS, TCP, UDP, ICMP, IPv6)": "sample_captures/synthetic_protocol_suite.pcap",
-            "Baseline Enterprise Traffic (21 Packets)": "sample_captures/sample_traffic.pcap",
-            "Impaired Network Experiment (Delay, Loss, Retrans)": "sample_captures/sample_impaired.pcap"
-        }
-
-        selected_sample_label = st.selectbox(
-            "Select Sample Capture",
-            options=list(sample_manifest.keys()),
-            key="sidebar_sample_selector",
-            label_visibility="collapsed"
-        )
-
-        if st.button("⚡ Load Sample Capture", key="sidebar_load_sample_btn", use_container_width=True, type="primary"):
-            target_file = sample_manifest[selected_sample_label]
-            raw_smp, parsed_smp, err_smp = load_pcap(target_file)
-            if not err_smp:
-                st.session_state["packets"] = raw_smp
-                st.session_state["raw_packets"] = raw_smp
-                st.session_state["parsed_packets"] = parsed_smp
-                st.session_state["loaded_file"] = f"{os.path.basename(target_file)} [SYNTHETIC BENCHMARK]"
+        if packet_count > 0:
+            st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
+            if st.button("🗑️ Clear Loaded Packets", key="sidebar_clear_btn", use_container_width=True):
+                if "capture_engine" in st.session_state:
+                    st.session_state["capture_engine"].stop()
+                st.session_state["packets"] = []
+                st.session_state["raw_packets"] = []
+                st.session_state["parsed_packets"] = []
+                st.session_state["loaded_file"] = None
                 st.session_state["selected_packet_idx"] = 0
-                st.session_state["is_synthetic"] = True
-                st.success(f"Loaded {len(raw_smp)} packets from {os.path.basename(target_file)}")
+                st.session_state["capture_running"] = False
                 st.rerun()
-            else:
-                st.error(f"Error loading sample: {err_smp}")
 
 
 # ---------------------------------------------------------------------------
@@ -715,23 +677,23 @@ def render_sidebar():
 def render_page(page_name: str):
     """
     Render the selected workspace.
-    Supports 7 primary workspace names and legacy aliases seamlessly.
+    Supports the 6 primary workspaces and legacy aliases cleanly.
     """
-    if page_name in ["📊 Overview", "Overview", "📊 Dashboard", "Dashboard", "🏠 Overview"]:
+    if page_name in ["🏠 Home", "Home", "📊 Overview", "Overview", "📊 Dashboard", "Dashboard", "🏠 Overview"]:
         render_overview_page()
+    elif page_name in ["📂 Analyze PCAP", "Analyze PCAP", "🔍 Packet Analysis", "Packet Analysis"]:
+        render_packet_analysis_page()
     elif page_name in ["📡 Live Capture", "Live Capture"]:
         render_live_capture_page()
     elif page_name in ["🔍 Packet Inspector", "Packet Inspector"]:
         render_packet_inspector_page()
-    elif page_name in ["🔍 Packet Analysis", "Packet Analysis"]:
-        render_packet_analysis_page()
-    elif page_name in ["🔗 TCP Connections", "TCP Connections", "🔗 Connections", "Connections", "🔗 Connection Explorer"]:
+    elif page_name in ["🔗 Connections", "Connections", "🔗 TCP Connections", "TCP Connections", "🔗 Connection Explorer"]:
         render_connection_explorer_page()
-    elif page_name in ["📈 Network Analytics", "Network Analytics", "📡 Network Monitor", "Network Monitor", "📊 Network Analytics"]:
+    elif page_name in ["📊 Analytics", "Analytics", "📈 Network Analytics", "Network Analytics", "📡 Network Monitor", "Network Monitor", "📊 Network Analytics"]:
         render_network_monitor_page()
     elif page_name in ["⚖️ Capture Comparison", "Capture Comparison"]:
         render_capture_comparison_page()
-    elif page_name in ["🎓 Guided Labs", "Guided Labs", "Guided Labs / Learning", "🎓 Guided Help", "Guided Help", "🎓 Guided Lab"]:
+    elif page_name in ["🎓 Guided Tutorial", "Guided Tutorial", "🎓 Guided Labs", "Guided Labs", "Guided Labs / Learning", "🎓 Guided Help", "Guided Help", "🎓 Guided Lab"]:
         render_guided_lab_page()
 
 
@@ -759,7 +721,7 @@ def main():
 
     apply_custom_css()
     render_sidebar()
-    current_page = st.session_state.get("current_page", "📊 Overview")
+    current_page = st.session_state.get("current_page", "🏠 Home")
     render_top_navigation(current_page)
     render_page(current_page)
 

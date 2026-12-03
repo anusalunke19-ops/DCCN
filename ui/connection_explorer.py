@@ -57,9 +57,8 @@ def _apply_light_plotly_layout(fig, height=280):
 
 
 def _navigate(page):
-    """Navigate to a workspace page with radio sync."""
+    """Navigate to a workspace page."""
     st.session_state["current_page"] = page
-    st.session_state["sidebar_workspace_radio"] = page
     st.rerun()
 
 
@@ -99,9 +98,12 @@ def render_connection_explorer_page():
             """,
             unsafe_allow_html=True
         )
-        col1, col2, col3 = st.columns([1, 1, 1])
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("📂 Go to Analyze PCAP", key="conn_empty_goto_pcap_btn", use_container_width=True, type="primary"):
+                _navigate("📂 Analyze PCAP")
         with col2:
-            if st.button("📡 Go to Live Capture Console", key="conn_empty_goto_live_btn", use_container_width=True, type="primary"):
+            if st.button("📡 Go to Live Capture", key="conn_empty_goto_live_btn", use_container_width=True):
                 _navigate("📡 Live Capture")
         return
 

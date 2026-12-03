@@ -24,9 +24,8 @@ from core.pcap_manager import load_pcap
 
 
 def _navigate(page: str):
-    """Safely switch workspace and ensure all sidebar and top-nav state stays synchronized."""
+    """Safely switch workspace and trigger rerun."""
     st.session_state["current_page"] = page
-    st.session_state["sidebar_workspace_radio"] = page
     st.rerun()
 
 
@@ -114,30 +113,24 @@ def render_contextual_help(context_key: str):
         for q, a in info["faq"]:
             st.markdown(f"**Q: {q}**\n\n<span style='color: #159A91;'>{a}</span>", unsafe_allow_html=True)
         st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
-        if st.button(f"📖 Open {info['tutorial_name']} in Guided Lab", key=f"help_link_{context_key}", use_container_width=True):
+        if st.button(f"📖 Open {info['tutorial_name']} in Guided Tutorial", key=f"help_link_{context_key}", use_container_width=True):
             st.session_state["guided_lab_active_tutorial"] = info["tutorial_id"]
             st.session_state["guided_lab_tab_idx"] = 1  # Switch to Tutorials tab
-            _navigate("🎓 Guided Labs")
+            _navigate("🎓 Guided Tutorial")
 
 
 def render_guided_lab_page():
-    """Main renderer for Guided Lab Interactive Learning Mode."""
+    """Main renderer for Guided Tutorial Interactive Learning Mode."""
 
     # Top Header
     st.markdown(
         """
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E5E9EF; padding-bottom: 12px; margin-bottom: 16px;">
-            <div>
-                <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #159A91; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 2px;">
-                    // INTERACTIVE LEARNING ENVIRONMENT // CISCO PACKET TRACER INSPIRED
-                </div>
-                <div style="font-size: 1.45rem; font-weight: 700; color: #263238; letter-spacing: -0.02em;">
-                    🎓 Guided Lab: Interactive Networking Academy
-                </div>
+        <div style="border-bottom: 1px solid #E2E8F0; padding-bottom: 10px; margin-bottom: 16px;">
+            <div style="font-size: 1.4rem; font-weight: 700; color: #263238; letter-spacing: -0.02em;">
+                🎓 Guided Tutorial
             </div>
-            <div style="display: flex; gap: 8px;">
-                <span class="soc-badge soc-badge-teal">HANDS-ON LABS</span>
-                <span class="soc-badge soc-badge-green">PROGRESS TRACKED</span>
+            <div style="font-size: 0.88rem; color: #64748B; margin-top: 2px;">
+                A short, practical guide to packets, PCAP files, TCP/UDP, and how to use NetForensics Analyzer.
             </div>
         </div>
         """,
@@ -178,44 +171,65 @@ def render_guided_lab_page():
     ])
 
     # -----------------------------------------------------------------------
-    # TAB 1: Learning Paths & Overview
+    # TAB 1: Quick Beginner's Guide & Learning Paths
     # -----------------------------------------------------------------------
     with tab_overview:
-        st.markdown(
-            """
-            <div style="background: #FFFFFF; border: 1px solid #E5E9EF; border-radius: 8px; padding: 22px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-                <div style="font-size: 1.15rem; font-weight: 700; color: #263238; margin-bottom: 8px;">
-                    Welcome to the Guided Lab!
+        st.markdown("##### Essential Concepts in 2 Minutes")
+        c1, c2 = st.columns(2)
+        with c1:
+            st.markdown(
+                """
+                <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;">
+                    <div style="font-weight: 700; color: #159A91; margin-bottom: 6px;">1. What is a Packet & Packet Capture?</div>
+                    <p style="font-size: 0.85rem; color: #263238; line-height: 1.55; margin: 0;">
+                        Data sent over a network is split into small digital envelopes called <strong>packets</strong>.
+                        <strong>Packet capture</strong> records these packets as they pass through your Wi-Fi or Ethernet card so you can inspect them.
+                        A <strong>PCAP / PCAPNG file</strong> is simply a saved recording of captured packets.
+                    </p>
                 </div>
-                <div style="font-size: 0.88rem; color: #718096; line-height: 1.6; margin-bottom: 16px;">
-                    Whether you are an aspiring network engineer, cybersecurity student, or curious developer, 
-                    this Guided Lab breaks down complex computer networking concepts into clear, step-by-step visual lessons.
-                    No prior networking experience is required.
+                <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;">
+                    <div style="font-weight: 700; color: #159A91; margin-bottom: 6px;">2. Source & Destination IP Addresses</div>
+                    <p style="font-size: 0.85rem; color: #263238; line-height: 1.55; margin: 0;">
+                        Every packet has a <strong>Source IP</strong> (the sender, e.g., <code>192.168.1.10</code>) and a <strong>Destination IP</strong> (the receiver, e.g., <code>8.8.8.8</code>), just like the "From" and "To" addresses on a postal letter.
+                    </p>
                 </div>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px;">
-                    <div style="background: #F8FAFC; border: 1px solid #E5E9EF; border-left: 3px solid #159A91; padding: 12px; border-radius: 4px;">
-                        <b style="color: #159A91; font-size: 0.85rem;">1. What is NetForensics?</b>
-                        <p style="font-size: 0.78rem; color: #718096; margin-top: 4px; margin-bottom: 0;">
-                            A professional, Wireshark-inspired forensic packet analyzer running natively on your workstation.
-                        </p>
-                    </div>
-                    <div style="background: #F8FAFC; border: 1px solid #E5E9EF; border-left: 3px solid #059669; padding: 12px; border-radius: 4px;">
-                        <b style="color: #059669; font-size: 0.85rem;">2. What is Packet Analysis?</b>
-                        <p style="font-size: 0.78rem; color: #718096; margin-top: 4px; margin-bottom: 0;">
-                            Examining real digital envelopes on the wire to understand how devices converse, route, and deliver data.
-                        </p>
-                    </div>
-                    <div style="background: #F8FAFC; border: 1px solid #E5E9EF; border-left: 3px solid #D97706; padding: 12px; border-radius: 4px;">
-                        <b style="color: #D97706; font-size: 0.85rem;">3. What will you learn?</b>
-                        <p style="font-size: 0.78rem; color: #718096; margin-top: 4px; margin-bottom: 0;">
-                            IP routing, MAC addressing, TCP 3-way handshakes, DNS name resolution, ICMP ping, and QoS analysis.
-                        </p>
-                    </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with c2:
+            st.markdown(
+                """
+                <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;">
+                    <div style="font-weight: 700; color: #159A91; margin-bottom: 6px;">3. TCP vs UDP</div>
+                    <p style="font-size: 0.85rem; color: #263238; line-height: 1.55; margin: 0;">
+                        <strong>TCP</strong> is reliable and connection-oriented: it performs a 3-way handshake (<code>SYN → SYN-ACK → ACK</code>) before sending data (used for Web/HTTP).
+                        <strong>UDP</strong> is fast and connectionless: it sends datagrams immediately without a handshake (used for DNS lookups).
+                    </p>
                 </div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+                <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;">
+                    <div style="font-weight: 700; color: #159A91; margin-bottom: 6px;">4. How to Use This Tool</div>
+                    <p style="font-size: 0.85rem; color: #263238; line-height: 1.55; margin: 0;">
+                        Go to <strong>Analyze PCAP</strong> to upload a file or load a sample, click any row to inspect its <strong>Plain-English Summary</strong> and <strong>Protocol Layers</strong>, then check <strong>Connections</strong> and <strong>Analytics</strong> for flow states and charts.
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+        if st.button("⚡ Try It Now: Load Sample Capture & Open Analyze PCAP", key="tut_try_now_btn", type="primary"):
+            raw, parsed, err = load_pcap("sample_captures/synthetic_protocol_suite.pcap")
+            if not err:
+                st.session_state["packets"] = raw
+                st.session_state["raw_packets"] = raw
+                st.session_state["parsed_packets"] = parsed
+                st.session_state["loaded_file"] = "synthetic_protocol_suite.pcap (Sample)"
+                st.session_state["selected_packet_idx"] = 0
+                st.session_state["is_synthetic"] = True
+                _navigate("📂 Analyze PCAP")
+            else:
+                st.error(f"Could not load sample capture: {err}")
+
+        st.divider()
 
         # Visual Workflow Architecture
         st.markdown("<span class='soc-tag'>// SYSTEM WORKFLOW ARCHITECTURE</span>", unsafe_allow_html=True)

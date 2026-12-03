@@ -24,9 +24,8 @@ from ui.guided_lab import render_contextual_help
 
 
 def _navigate(page: str):
-    """Safely switch workspace and ensure all sidebar and top-nav state stays synchronized."""
+    """Safely switch workspace and trigger rerun."""
     st.session_state["current_page"] = page
-    st.session_state["sidebar_workspace_radio"] = page
     st.rerun()
 
 
@@ -618,3 +617,101 @@ def render_packet_inspector_page():
 
     st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
     render_contextual_help("packet_inspector")
+
+
+def render_packet_detail_panel(active_raw, active_parsed: Dict[str, Any]):
+    """
+    Reusable inline packet detail panel for Analyze PCAP and Live Capture.
+    Displays:
+    - Packet summary banner
+    - Plain-English explanation
+    - Decoded protocol layers (only present layers)
+    - Encapsulation diagram
+    - 16-byte Hex + ASCII dump
+    """
+    if not active_parsed:
+        st.info("Select a packet from the table above to inspect its details.")
+        return
+
+    pkt_num = active_parsed.get("num", 1)
+    proto_label = active_parsed.get("protocol", "Unknown")
+    wire_len = active_parsed.get("length", 0) or 0
+    src_ep = active_parsed.get("src_ip") or active_parsed.get("eth_src") or "—"
+    dst_ep = active_parsed.get("dst_ip") or active_parsed.get("eth_dst") or "—"
+    sport = active_parsed.get("src_port")
+    dport = active_parsed.get("dst_port")
+    src_disp = f"{src_ep}:{sport}" if sport is not None else src_ep
+    dst_disp = f"{dst_ep}:{dport}" if dport is not None else dst_ep
+    info_str = active_parsed.get("info") or ""
+
+    st.markdown(
+        f"""
+        <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-left: 4px solid #159A91; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div style="font-size: 1rem; font-weight: 700; color: #263238;">
+                    Packet #{pkt_num} &nbsp;•&nbsp; <span style="color: #159A91;">{proto_label}</span>
+                </div>
+                <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: #64748B;">
+                    {src_disp} → {dst_disp} &nbsp;|&nbsp; <b>{wire_len} bytes</b>
+                </div>
+            </div>
+            <div style="font-size: 0.84rem; color: #64748B; margin-top: 4px;">
+                {info_str}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    layers = get_packet_layers(active_raw) if active_raw is not None else []
+    explanation = explain_packet(active_parsed)
+
+    tab_summary, tab_layers, tab_encap, tab_hex = st.tabs([
+        "💡 Plain-English Summary",
+        "🧱 Decoded Protocol Layers",
+        "📦 Encapsulation View",
+        "🔢 Hex & ASCII Dump",
+    ])
+
+    with tab_summary:
+        st.markdown(f"**What this packet does:** {explanation.get('summary', 'Packet captured on the wire.')}")
+        takeaways = explanation.get("takeaways", [])
+        if takeaways:
+            for item in takeaways:
+                st.markdown(f"- {item}")
+        concepts = explanation.get("dccn_concepts", [])
+        if concepts:
+            st.caption("Related DCCN Concepts: " + " • ".join(concepts))
+
+    with tab_layers:
+        if not layers:
+            st.info("No decoded protocol layers available for this packet.")
+        else:
+            for layer in layers:
+                layer_name = layer.get("name", "Layer")
+                osi_desc = layer.get("osi_layer", "")
+                header_size = layer.get("header_len", 0)
+                with st.expander(f"{layer.get('icon', '📦')} {layer_name} ({osi_desc}) — {header_size} bytes", expanded=True):
+                    fields = layer.get("fields", [])
+                    if fields:
+                        rows = [
+                            {"Field": fname, "Value": str(fval) if fval is not None else "—", "Meaning": fdesc}
+                            for fname, fval, fdesc in fields
+                        ]
+                        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+
+    with tab_encap:
+        if layers:
+            _render_encapsulation_diagram(layers, wire_len)
+        else:
+            st.info("Encapsulation diagram unavailable for this packet.")
+
+    with tab_hex:
+        if active_raw is not None:
+            raw_data = get_raw_bytes(active_raw)
+            dump_text = generate_hex_dump(raw_data)
+            st.markdown(f"<div class='hex-display'><pre>{dump_text}</pre></div>", unsafe_allow_html=True)
+            st.caption(f"Total frame size: {len(raw_data)} bytes ({len(raw_data) * 8:,} bits)")
+        else:
+            st.info("Raw packet bytes unavailable.")
+
