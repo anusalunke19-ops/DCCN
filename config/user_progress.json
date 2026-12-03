@@ -1,7 +1,9 @@
 {
-  "completed_tutorials": [],
+  "completed_tutorials": ["tut_4"],
   "completed_experiments": [],
-  "quiz_scores": {},
-  "created_at": "2026-12-03T12:17:11.159301",
-  "last_updated": "2026-12-03T12:17:11.160362"
+  "quiz_scores": {
+    "tut_4": 0
+  },
+  "created_at": "2026-11-23T16:22:21.830086",
+  "last_updated": "2026-11-23T16:38:44.769268"
 }
